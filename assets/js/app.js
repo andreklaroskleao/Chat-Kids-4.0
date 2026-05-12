@@ -491,13 +491,6 @@ async function getChildFriends(){
   }
   return rows;
 }
-async function getChildrenForCurrentUser(){
-  if(state.role==='admin'){
-    const s=await getDocs(query(collection(db,'users'),where('role','==','child'),limit(250)));
-    return s.docs.map(d=>({id:d.id,...d.data()}));
-  }
-  return myChildren();
-}
 function showModal(html){
   let old=$('#modal-root'); if(old) old.remove();
   const wrap=document.createElement('div'); wrap.id='modal-root'; wrap.className='modal-backdrop';
