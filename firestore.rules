@@ -1,0 +1,152 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
+    function me() { return userDoc(request.auth.uid); }
+    function myRole() { return signedIn() ? me().data.role : null; }
+    function isAdmin() { return signedIn() && myRole() == 'admin'; }
+    function isParent() { return signedIn() && myRole() == 'parent'; }
+    function isChild() { return signedIn() && myRole() == 'child'; }
+    function isActive() { return signedIn() && (!('status' in me().data) || me().data.status == 'active'); }
+    function myParentId() { return me().data.parentId; }
+    function userIsMyChild(childId) { return isParent() && userDoc(childId).data.role == 'child' && userDoc(childId).data.parentId == request.auth.uid; }
+    function chat(chatId) { return get(/databases/$(database)/documents/chats/$(chatId)); }
+    function chatParentAccessByResource() { return isParent() && request.auth.uid in resource.data.parentIds; }
+    function chatParentAccessByRequest() { return isParent() && request.auth.uid in request.resource.data.parentIds; }
+    function chatChildAccessByResource() { return isChild() && request.auth.uid in resource.data.participants; }
+    function chatChildAccessByRequest() { return isChild() && request.auth.uid in request.resource.data.participants; }
+
+    match /users/{userId} {
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == userId)
+        || (isParent() && resource.data.role == 'child' && resource.data.parentId == request.auth.uid)
+        || (isChild() && resource.data.role == 'child');
+      allow create: if isAdmin()
+        || (isParent() && request.resource.data.role == 'child' && request.resource.data.parentId == request.auth.uid);
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == userId && request.resource.data.role == resource.data.role)
+        || (isParent() && resource.data.role == 'child' && resource.data.parentId == request.auth.uid && request.resource.data.role == 'child' && request.resource.data.parentId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /termsAcceptances/{id} {
+      allow create: if isParent() && request.resource.data.parentId == request.auth.uid;
+      allow read: if isAdmin() || (isParent() && resource.data.parentId == request.auth.uid);
+      allow update, delete: if false;
+    }
+
+    match /chats/{chatId} {
+      allow read: if isAdmin() || chatParentAccessByResource() || chatChildAccessByResource();
+      allow create: if isAdmin()
+        || chatParentAccessByRequest()
+        || (isChild() && isActive() && chatChildAccessByRequest() && myParentId() in request.resource.data.parentIds);
+      allow update: if isAdmin()
+        || chatParentAccessByResource()
+        || chatParentAccessByRequest()
+        || (isChild() && isActive() && chatChildAccessByResource());
+      allow delete: if isAdmin() || chatParentAccessByResource();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAdmin()
+        || (isParent() && request.auth.uid in resource.data.parentIds)
+        || (isChild() && request.auth.uid in chat(resource.data.chatId).data.participants);
+      allow create: if isAdmin()
+        || (isParent()
+          && request.auth.uid in request.resource.data.parentIds
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 1200)
+        || (isChild()
+          && isActive()
+          && request.resource.data.senderId == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 1200
+          && request.auth.uid in chat(request.resource.data.chatId).data.participants
+          && request.resource.data.parentIds == chat(request.resource.data.chatId).data.parentIds);
+      allow update, delete: if false;
+    }
+
+    match /alerts/{alertId} {
+      allow create: if isAdmin()
+        || (isParent() && request.auth.uid in request.resource.data.parentIds)
+        || (isChild() && request.resource.data.childId == request.auth.uid && myParentId() in request.resource.data.parentIds);
+      allow read: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+      allow update, delete: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+    }
+
+    match /friendRequests/{id} {
+      allow create: if isAdmin()
+        || (isChild()
+          && isActive()
+          && request.resource.data.fromChildId == request.auth.uid
+          && request.resource.data.fromParentId == myParentId()
+          && myParentId() in request.resource.data.parentIds
+          && request.resource.data.status == 'pending');
+      allow read: if isAdmin()
+        || (isParent() && request.auth.uid in resource.data.parentIds)
+        || (isChild() && request.auth.uid in resource.data.childIds);
+      allow update: if isAdmin()
+        || (isParent() && request.auth.uid in resource.data.parentIds)
+        || (isChild() && resource.data.fromChildId == request.auth.uid && request.resource.data.fromChildId == request.auth.uid);
+      allow delete: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+    }
+
+    match /friendships/{id} {
+      allow create: if isAdmin() || isParent();
+      allow read: if isAdmin()
+        || (isParent() && request.auth.uid in resource.data.parents)
+        || (isChild() && request.auth.uid in resource.data.children);
+      allow update, delete: if isAdmin() || (isParent() && request.auth.uid in resource.data.parents);
+    }
+
+
+    match /groupJoinRequests/{id} {
+      allow create: if isAdmin()
+        || (isChild()
+          && isActive()
+          && request.resource.data.childId == request.auth.uid
+          && request.resource.data.childParentId == myParentId()
+          && myParentId() in request.resource.data.parentIds
+          && request.resource.data.status == 'pending');
+      allow read: if isAdmin()
+        || (isParent() && request.auth.uid in resource.data.parentIds)
+        || (isChild() && resource.data.childId == request.auth.uid);
+      allow update: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+      allow delete: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+    }
+
+    match /notifications/{id} {
+      allow create: if signedIn();
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /usageLogs/{id} {
+      allow create, update: if isChild() && request.resource.data.childId == request.auth.uid && myParentId() in request.resource.data.parentIds;
+      allow read: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds) || (isChild() && resource.data.childId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /reports/{id} {
+      allow create: if isAdmin()
+        || (isParent() && (request.resource.data.parentId == request.auth.uid || request.auth.uid in request.resource.data.parentIds))
+        || (isChild() && request.resource.data.childId == request.auth.uid && myParentId() in request.resource.data.parentIds);
+      allow read: if isAdmin()
+        || (isParent() && (resource.data.parentId == request.auth.uid || request.auth.uid in resource.data.parentIds))
+        || (isChild() && resource.data.childId == request.auth.uid);
+      allow update: if isAdmin() || (isParent() && request.auth.uid in resource.data.parentIds);
+      allow delete: if isAdmin();
+    }
+
+    match /auditLogs/{id} {
+      allow create: if signedIn();
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}

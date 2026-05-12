@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="KidSafe" />
+  <title>KidSafe Chat</title>
+  <link rel="icon" href="assets/icons/favicon.ico" sizes="any" />
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+</head>
+<body>
+  <div id="toast" class="toast hidden"></div>
+  <div id="app" class="app-shell">
+    <section class="splash premium-splash"><div class="brand-mark brand-logo-img"><img src="assets/brand/logo-192.png" alt="KidSafe"></div><h1>KidSafe Chat</h1><p>Preparando um espaço seguro e divertido...</p></section>
+  </div>
+  <template id="auth-template">
+    <main class="auth-layout">
+      <section class="hero-card">
+        <div class="brand-row"><div class="brand-mark brand-logo-img"><img src="assets/brand/logo-192.png" alt="KidSafe"></div><span>KidSafe Chat</span></div>
+        <h1>Chat infantil supervisionado</h1>
+        <p>Um espaço bonito, seguro e simples para crianças conversarem com amigos aprovados pela família.</p>
+        <div class="feature-grid"><span>Conversas seguras</span><span>Amigos aprovados</span><span>Alertas familiares</span><span>Visual divertido</span></div>
+      </section>
+      <section class="auth-card">
+        <h2>Entrar</h2>
+        <label>E-mail<input id="login-email" type="email" autocomplete="email" /></label>
+        <label>Senha<input id="login-password" type="password" autocomplete="current-password" /></label>
+        <button id="login-btn" class="primary">Acessar</button>
+        <p class="muted">Entre com a conta fornecida pela família ou pela equipe responsável.</p>
+      </section>
+    </main>
+  </template>
+  <template id="dashboard-template">
+    <div class="dashboard">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-row"><div class="brand-mark brand-logo-img"><img src="assets/brand/logo-192.png" alt="KidSafe"></div><span class="brand-text">KidSafe</span></div>
+        <button id="collapse-btn" class="ghost icon-row menu-collapse" title="Encolher menu"><span class="collapse-symbol">⇤</span><span>Recolher menu</span></button>
+        <div id="user-chip" class="user-chip"></div>
+        <nav id="nav"></nav>
+        <button id="logout-btn" class="ghost full"><span>Sair</span></button>
+      </aside>
+      <main class="content">
+        <header class="topbar">
+          <button id="menu-btn" class="icon-btn">☰</button>
+          <div><h1 id="page-title">Painel</h1><p id="page-subtitle"></p></div>
+        </header>
+        <section id="view" class="view"></section>
+      </main>
+    </div>
+  </template>
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
